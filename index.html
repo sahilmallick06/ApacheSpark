@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Regression in Apache Spark (PySpark MLlib) — A Complete Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;1,300&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0f1a;
+    --surface: #111827;
+    --surface2: #1a2236;
+    --border: #1e2d45;
+    --accent: #38bdf8;
+    --accent2: #f472b6;
+    --accent3: #34d399;
+    --accent4: #fbbf24;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --code-bg: #0d1b2e;
+    --spark-orange: #fb923c;
+  }
+ 
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Lora', Georgia, serif;
+    font-size: 17px;
+    line-height: 1.8;
+    min-height: 100vh;
+  }
+ 
+  /* ── HERO ── */
+  .hero {
+    position: relative;
+    padding: 100px 24px 80px;
+    text-align: center;
+    overflow: hidden;
+    background: radial-gradient(ellipse 80% 60% at 50% 0%, #0d2a4a 0%, transparent 70%),
+                radial-gradient(ellipse 60% 40% at 80% 100%, #1a0a2e 0%, transparent 60%),
+                var(--bg);
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle, rgba(56,189,248,.07) 1px, transparent 1px);
+    background-size: 36px 36px;
+    pointer-events: none;
+  }
+  .hero-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, rgba(251,146,60,.15), rgba(56,189,248,.15));
+    border: 1px solid rgba(251,146,60,.4);
+    color: var(--spark-orange);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    padding: 6px 18px;
+    border-radius: 999px;
+    margin-bottom: 28px;
+  }
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2.2rem, 6vw, 4.2rem);
+    font-weight: 800;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #fff 30%, var(--accent) 65%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 24px;
+    max-width: 900px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .hero-sub {
+    color: var(--muted);
+    font-size: 1.1rem;
+    font-style: italic;
+    max-width: 620px;
+    margin: 0 auto 40px;
+  }
+  .hero-meta {
+    display: flex;
+    gap: 24px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .hero-meta span {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .hero-meta span::before { content: '◆'; color: var(--accent); font-size: 8px; }
+ 
+  /* ── LAYOUT ── */
+  .container { max-width: 860px; margin: 0 auto; padding: 0 24px 120px; }
+ 
+  /* ── TOC ── */
+  .toc {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 12px;
+    padding: 28px 32px;
+    margin: 48px 0;
+  }
+  .toc h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+  }
+  .toc ol { padding-left: 20px; }
+  .toc li { margin: 8px 0; }
+  .toc a { color: var(--muted); text-decoration: none; transition: color .2s; font-family: 'DM Mono', monospace; font-size: 14px; }
+  .toc a:hover { color: var(--accent); }
+ 
+  /* ── SECTIONS ── */
+  .section { margin: 70px 0; }
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.5rem, 3.5vw, 2.1rem);
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 20px;
+    scroll-margin-top: 60px;
+  }
+  h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: var(--text);
+    margin: 36px 0 12px;
+  }
+  p { margin-bottom: 18px; }
+ 
+  /* ── CALLOUT BOXES ── */
+  .callout {
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin: 28px 0;
+    font-size: 15.5px;
+    line-height: 1.7;
+  }
+  .callout-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .callout.info { background: rgba(56,189,248,.08); border: 1px solid rgba(56,189,248,.25); }
+  .callout.info .callout-title { color: var(--accent); }
+  .callout.warning { background: rgba(251,191,36,.08); border: 1px solid rgba(251,191,36,.25); }
+  .callout.warning .callout-title { color: var(--accent4); }
+  .callout.success { background: rgba(52,211,153,.08); border: 1px solid rgba(52,211,153,.25); }
+  .callout.success .callout-title { color: var(--accent3); }
+  .callout.spark { background: rgba(251,146,60,.08); border: 1px solid rgba(251,146,60,.25); }
+  .callout.spark .callout-title { color: var(--spark-orange); }
+ 
+  /* ── QUICK SUMMARY ── */
+  .quick-summary {
+    background: linear-gradient(135deg, rgba(56,189,248,.1), rgba(244,114,182,.08));
+    border: 1px solid rgba(56,189,248,.3);
+    border-radius: 16px;
+    padding: 24px 28px;
+    margin: 32px 0;
+  }
+  .quick-summary h4 {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin-bottom: 14px;
+  }
+  .quick-summary ul { list-style: none; padding: 0; }
+  .quick-summary li {
+    padding: 5px 0;
+    padding-left: 22px;
+    position: relative;
+    font-size: 15px;
+  }
+  .quick-summary li::before { content: '→'; position: absolute; left: 0; color: var(--accent); }
+ 
+  /* ── IMAGE PLACEHOLDER ── */
+  .img-placeholder {
+    background: var(--surface2);
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 48px 24px;
+    text-align: center;
+    margin: 28px 0;
+    color: var(--muted);
+  }
+  .img-placeholder .img-icon { font-size: 2.5rem; margin-bottom: 10px; }
+  .img-placeholder p { margin: 0; font-family: 'DM Mono', monospace; font-size: 13px; }
+ 
+  /* ── CODE BLOCKS ── */
+  .code-block {
+    margin: 28px 0;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .code-header {
+    background: var(--surface2);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+  .code-lang {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--spark-orange);
+    letter-spacing: .06em;
+  }
+  .code-dots { display: flex; gap: 6px; }
+  .code-dots span {
+    width: 10px; height: 10px; border-radius: 50%;
+  }
+  .code-dots span:nth-child(1) { background: #ff5f57; }
+  .code-dots span:nth-child(2) { background: #febc2e; }
+  .code-dots span:nth-child(3) { background: #28c840; }
+  pre {
+    background: var(--code-bg);
+    padding: 24px 24px;
+    overflow-x: auto;
+    margin: 0;
+  }
+  code {
+    font-family: 'DM Mono', monospace;
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: #cdd9e5;
+  }
+  .kw { color: #f97583; }   /* keywords */
+  .fn { color: #b392f0; }   /* functions */
+  .str { color: #9ecbff; }  /* strings */
+  .num { color: #79b8ff; }  /* numbers */
+  .cm { color: #6a737d; font-style: italic; } /* comments */
+  .cls { color: #85e89d; }  /* class names */
+  .var { color: #e3dcca; }  /* variables */
+  code span.param { color: #ffab70; } /* params */
+ 
+  /* ── TABLES ── */
+  .table-wrap {
+    overflow-x: auto;
+    margin: 28px 0;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  thead { background: var(--surface2); }
+  thead th {
+    padding: 14px 18px;
+    text-align: left;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--accent);
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background .15s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(56,189,248,.04); }
+  tbody td { padding: 12px 18px; vertical-align: top; }
+  .tag {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .tag-blue { background: rgba(56,189,248,.15); color: var(--accent); }
+  .tag-pink { background: rgba(244,114,182,.15); color: var(--accent2); }
+  .tag-green { background: rgba(52,211,153,.15); color: var(--accent3); }
+  .tag-orange { background: rgba(251,146,60,.15); color: var(--spark-orange); }
+  .tag-yellow { background: rgba(251,191,36,.15); color: var(--accent4); }
+ 
+  /* ── PIPELINE VIZ ── */
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin: 32px 0;
+    overflow-x: auto;
+    padding: 8px 0;
+  }
+  .pipe-step {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 20px;
+    text-align: center;
+    flex: 1;
+    min-width: 120px;
+  }
+  .pipe-step .pipe-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: .1em;
+    margin-bottom: 4px;
+  }
+  .pipe-step .pipe-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .pipe-step .pipe-icon { font-size: 1.4rem; margin-bottom: 4px; }
+  .pipe-arrow {
+    color: var(--accent);
+    font-size: 1.1rem;
+    flex-shrink: 0;
+    padding: 0 6px;
+  }
+ 
+  /* ── FORMULA ── */
+  .formula {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 28px;
+    margin: 20px 0;
+    font-family: 'DM Mono', monospace;
+    font-size: 15px;
+    color: var(--accent3);
+    text-align: center;
+    letter-spacing: .03em;
+  }
+ 
+  /* ── METRIC CARDS ── */
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px;
+    margin: 28px 0;
+  }
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .metric-card.rmse::before { background: linear-gradient(90deg, var(--accent2), var(--accent)); }
+  .metric-card.mae::before { background: linear-gradient(90deg, var(--accent3), var(--accent)); }
+  .metric-card.r2::before { background: linear-gradient(90deg, var(--accent4), var(--accent3)); }
+  .metric-card h4 {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+  .metric-card .metric-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .metric-card p { font-size: 14px; color: var(--muted); margin: 0; }
+ 
+  /* ── USE CASE CARDS ── */
+  .usecase-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 16px;
+    margin: 28px 0;
+  }
+  .usecase-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px 20px;
+    transition: border-color .2s, transform .2s;
+  }
+  .usecase-card:hover { border-color: var(--accent); transform: translateY(-3px); }
+  .usecase-card .uc-icon { font-size: 2rem; margin-bottom: 10px; }
+  .usecase-card h4 {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: #fff;
+  }
+  .usecase-card p { font-size: 14px; color: var(--muted); margin: 0; }
+ 
+  /* ── INTERVIEW Q&A ── */
+  .interview-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin: 14px 0;
+  }
+  .interview-q {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--accent2);
+    margin-bottom: 8px;
+  }
+  .interview-a { font-size: 15px; color: var(--muted); margin: 0; }
+ 
+  /* ── MISTAKES ── */
+  .mistake-item {
+    display: flex;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    align-items: flex-start;
+  }
+  .mistake-item:last-child { border-bottom: none; }
+  .mistake-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--accent2);
+    background: rgba(244,114,182,.1);
+    border: 1px solid rgba(244,114,182,.2);
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+ 
+  /* ── DIVIDER ── */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 56px 0;
+  }
+ 
+  /* ── FOOTER ── */
+  .post-footer {
+    text-align: center;
+    padding: 60px 24px 80px;
+    color: var(--muted);
+    font-size: 14px;
+    font-family: 'DM Mono', monospace;
+    border-top: 1px solid var(--border);
+  }
+  .post-footer strong { color: var(--accent); }
+ 
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+ 
+<!-- HERO -->
+<header class="hero">
+  <div class="hero-badge">🔥 Apache Spark · PySpark MLlib · Machine Learning</div>
+  <h1>Regression in Apache Spark<br>(PySpark MLlib)</h1>
+  <p class="hero-sub">A complete beginner-to-engineer guide — from your first scatter plot to production-grade distributed ML pipelines.</p>
+  <div class="hero-meta">
+    <span>Beginner Friendly</span>
+    <span>PySpark 3.x</span>
+    <span>MLlib Pipelines</span>
+    <span>Interview Ready</span>
+  </div>
+</header>
+ 
+<main class="container">
+ 
+  <!-- TOC -->
+  <nav class="toc">
+    <h3>📋 Table of Contents</h3>
+    <ol>
+      <li><a href="#intro">The House-Price Moment — Why Regression?</a></li>
+      <li><a href="#what-is">What Is Regression? (Simple + Technical)</a></li>
+      <li><a href="#why-spark">Why Apache Spark for Regression?</a></li>
+      <li><a href="#types">Types of Regression in Spark</a></li>
+      <li><a href="#pipeline">The ML Pipeline in PySpark</a></li>
+      <li><a href="#vectorassembler">VectorAssembler & DataFrames</a></li>
+      <li><a href="#code">Code Examples — Step by Step</a></li>
+      <li><a href="#evaluation">Model Evaluation Metrics</a></li>
+      <li><a href="#tuning">Hyperparameter Tuning</a></li>
+      <li><a href="#usecases">Real-World Use Cases</a></li>
+      <li><a href="#mistakes">Common Mistakes</a></li>
+      <li><a href="#interview">Interview Questions</a></li>
+    </ol>
+  </nav>
+ 
+  <!-- SECTION 1: INTRO -->
+  <section class="section" id="intro">
+    <div class="section-label">Section 01</div>
+    <h2>🏠 The House-Price Moment — Why Regression?</h2>
+ 
+    <p>Imagine you're trying to sell your house. You've got 3 bedrooms, 2 bathrooms, and you're in a decent neighbourhood. You ask yourself: <em>"What price should I list it at?"</em></p>
+ 
+    <p>You start looking at your neighbours' sold prices. You notice a pattern — the bigger the house, the higher the price. You draw an imaginary <strong>line through the data points</strong> in your head. Congratulations 🎉 — you just invented regression.</p>
+ 
+    <p>Regression is the art of drawing the <em>best possible line</em> through data to make predictions. It's one of the oldest and most powerful tools in a data scientist's toolkit — and Apache Spark makes it scale to <strong>billions of data points</strong>.</p>
+ 
+    <div class="callout info">
+      <div class="callout-title">💡 The Core Intuition</div>
+      Given a set of inputs (features), regression finds the mathematical relationship between them and a continuous numeric output (target). The goal: predict the output for brand-new, unseen inputs.
+    </div>
+ 
+    <div class="img-placeholder">
+      <div class="img-icon">📈</div>
+      <p>[Insert diagram: scatter plot of house size vs. price with a regression line drawn through it]</p>
+    </div>
+  </section>
+ 
+  <hr class="divider">
+ 
+  <!-- SECTION 2: WHAT IS REGRESSION -->
+  <section class="section" id="what-is">
+    <div class="section-label">Section 02</div>
+    <h2>🧠 What Is Regression? Simple + Technical</h2>
+ 
+    <h3>The Simple Version</h3>
+    <p>Regression answers the question: <em>"If I know X, what is Y?"</em></p>
+    <ul style="padding-left:22px; margin-bottom:18px;">
+      <li style="margin-bottom:8px;">If I know <strong>hours studied</strong>, what is the <strong>exam score</strong>?</li>
+      <li style="margin-bottom:8px;">If I know <strong>ad spend</strong>, what are the <strong>sales revenue</strong>?</li>
+      <li style="margin-bottom:8px;">If I know <strong>temperature + humidity</strong>, what is the <strong>electricity demand</strong>?</li>
+    </ul>
+ 
+    <h3>The Technical Version</h3>
+    <p>Regression is a supervised learning technique that models the relationship between one or more <strong>independent variables (features)</strong> and a <strong>continuous dependent variable (target/label)</strong>.</p>
+ 
+    <p>For simple linear regression, the model learns two parameters:</p>
+ 
+    <div class="formula">
+      ŷ = β₀ + β₁·x₁
+    </div>
+    <p style="text-align:center; color: var(--muted); font-size:14px; margin-top:-14px; margin-bottom:18px;">Where β₀ = intercept, β₁ = slope (coefficient), x₁ = feature, ŷ = predicted value</p>
+ 
+    <p>For <strong>Multiple Linear Regression</strong> with <em>n</em> features:</p>
+ 
+    <div class="formula">
+      ŷ = β₀ + β₁x₁ + β₂x₂ + · · · + βₙxₙ
+    </div>
+ 
+    <p>Spark learns these β coefficients by minimising the <strong>Mean Squared Error (MSE)</strong> — the average squared distance between predicted values and actual values.</p>
+ 
+    <div class="quick-summary">
+      <h4>⚡ Quick Summary — Regression Basics</h4>
+      <ul>
+        <li>Predicts a <strong>continuous number</strong> (not a category)</li>
+        <li>Learns from labelled historical data (supervised learning)</li>
+        <li>Output: a numeric value — price, temperature, score, sales…</li>
+        <li>Optimised by minimising a <strong>loss function</strong> (e.g., MSE)</li>
+        <li>Result: a line (or hyperplane) through your data</li>
+      </ul>
+    </div>
+  </section>
+ 
+  <hr class="divider">
+ 
+  <!-- SECTION 3: WHY SPARK -->
+  <section class="section" id="why-spark">
+    <div class="section-label">Section 03</div>
+    <h2>⚡ Why Apache Spark for Regression?</h2>
+ 
+    <p>You might ask: <em>"Can't I just use scikit-learn?"</em> Yes — for 10,000 rows. But what happens when your dataset has <strong>10 billion rows</strong>? Your laptop dies. Your patience dies. Your deadline definitely dies.</p>
+ 
+    <p>This is where <strong>Apache Spark</strong> comes in — a distributed computing engine that splits your data across dozens (or thousands) of machines and processes them in parallel.</p>
+ 
+    <div class="img-placeholder">
+      <div class="img-icon">🏗️</div>
+      <p>[Insert Spark Architecture Diagram — Driver, Cluster Manager, Executors, Partitions]</p>
+    </div>
+ 
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th>scikit-learn</th>
+            <th>PySpark MLlib</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Data Size</td>
+            <td><span class="tag tag-yellow">Millions of rows</span></td>
+            <td><span class="tag tag-green">Billions of rows</span></td>
+          </tr>
+          <tr>
+            <td>Processing</td>
+            <td>Single machine</td>
+            <td>Distributed cluster</td>
+          </tr>
+          <tr>
+            <td>Scalability</td>
+            <td>Limited</td>
+            <td>Horizontal scaling</td>
+          </tr>
+          <tr>
+            <td>Language</td>
+            <td>Python</td>
+            <td>Python, Scala, Java, R</td>
+          </tr>
+          <tr>
+            <td>Production</td>
+            <td>Export model manually</td>
+            <td>Pipeline-first, deploy-ready</td>
+          </tr>
+          <tr>
+            <td>Integration</td>
+            <td>Limited</td>
+            <td>Hadoop, Kafka, Delta Lake…</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+ 
+    <div class="callout spark">
+      <div class="callout-title">🔥 Spark's Secret Superpower</div>
+      Spark keeps data <strong>in memory (RAM)</strong> across operations, making iterative ML algorithms like gradient descent up to <strong>100x faster</strong> than MapReduce. That's why training regression on Spark feels almost magical at scale.
+    </div>
+  </section>
+ 
+  <hr class="divider">
+ 
+  <!-- SECTION 4: TYPES -->
+  <section class="section" id="types">
+    <div class="section-label">Section 04</div>
+    <h2>🗂️ Types of Regression in Apache Spark</h2>
+ 
+    <p>PySpark MLlib supports a rich family of regression algorithms. Let's walk through each one like opening doors in a house — each room serves a different purpose.</p>
+ 
+    <!-- 4.1 Linear Regression -->
+    <h3>📏 1. Simple & Multiple Linear Regression</h3>
+    <p>The foundational algorithm. Assumes a <strong>linear relationship</strong> between features and target. <em>Simple Linear Regression</em> uses one feature; <em>Multiple Linear Regression</em> uses many.</p>
+ 
+    <div class="callout info">
+      <div class="callout-title">📌 When to Use It</div>
+      Use when your target is continuous and you believe the relationship between features and target is roughly linear. Perfect for: sales forecasting, temperature prediction, cost estimation.
+    </div>
+ 
+    <!-- 4.2 GLR -->
+    <h3>🔬 2. Generalized Linear Regression (GLR)</h3>
+    <p>A powerful extension of linear regression that supports different <strong>distribution families</strong> for the target variable — not just Gaussian (normal).</p>
+ 
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Family</th><th>Link Function</th><th>Use Case</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="tag tag-blue">Gaussian</span></td><td>Identity</td><td>Standard regression (continuous target)</td></tr>
+          <tr><td><span class="tag tag-green">Binomial</span></td><td>Logit</td><td>Binary outcomes (0/1)</td></tr>
+          <tr><td><span class="tag tag-orange">Poisson</span></td><td>Log</td><td>Count data (clicks, accidents)</td></tr>
+          <tr><td><span class="tag tag-pink">Gamma</span></td><td>Inverse</td><td>Positive skewed data (insurance claims)</td></tr>
+          <tr><td><span class="tag tag-yellow">Tweedie</span></td><td>Log</td><td>Zero-inflated data (e.g., rainfall)</td></tr>
+        </tbody>
+      </table>
+    </div>
+ 
+    <!-- 4.3 Regularization -->
+    <h3>🛡️ 3. Regularization — Ridge, Lasso & ElasticNet</h3>
+    <p>When your model <em>overfits</em> (memorises training data but fails on new data), regularization adds a <strong>penalty term</strong> to discourage overly large coefficients.</p>
+ 
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Type</th><th>Parameter (Spark)</th><th>Penalty</th><th>Effect</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Ridge (L2)</strong></td>
+            <td><code>regParam</code>, <code>elasticNetParam=0</code></td>
+            <td>Σβ²</td>
+            <td>Shrinks all coefficients</td>
+          </tr>
+          <tr>
+            <td><strong>Lasso (L1)</strong></td>
+            <td><code>regParam</code>, <code>elasticNetParam=1</code></td>
+            <td>Σ|β|</td>
+            <td>Drives some coefficients to zero (feature selection)</td>
+          </tr>
+          <tr>
+            <td><strong>ElasticNet</strong></td>
+            <td><code>regParam</code>, <code>elasticNetParam=0.5</code></td>
+            <td>Mix of L1 + L2</td>
+            <td>Best of both worlds</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+ 
+    <div class="formula">
+      Loss = MSE + regParam × [ elasticNetParam × Σ|βᵢ| + (1 − elasticNetParam) × Σβᵢ² ]
+    </div>
+ 
+    <!-- 4.4 Logistic Regression -->
+    <h3>🚦 4. Logistic Regression — Wait, That's Not Regression!</h3>
+    <p>This is the classic confusion point. Despite having "Regression" in its name, <strong>Logistic Regression is a classification algorithm</strong>. It predicts a <em>probability</em> that maps to a class (0 or 1).</p>
+ 
+    <div class="callout warning">
+      <div class="callout-title">⚠️ Common Confusion</div>
+      Logistic Regression is a <strong>classifier</strong>, not a regressor! It uses a sigmoid function to squash output between 0 and 1 and then applies a threshold (usually 0.5) to make a binary decision. Use it for: spam detection, disease diagnosis, churn prediction.
+    </div>
+ 
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Property</th><th>Linear Regression</th><th>Logistic Regression</th><th>GLR</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Output</strong></td><td>Continuous number</td><td>Probability (0–1)</td><td>Depends on family</td></tr>
+          <tr><td><strong>Task</strong></td><td>Regression</td><td>Classification</td><td>Regression / varies</td></tr>
+          <tr><td><strong>Loss Function</strong></td><td>MSE</td><td>Log-loss</td><td>Deviance</td></tr>
+          <tr><td><strong>Output Transformation</strong></td><td>None</td><td>Sigmoid</td><td>Link function</td></tr>
+          <tr><td><strong>Use Case</strong></td><td>Price, temp, sales</td><td>Spam, churn, diagnosis</td><td>Count, skewed, binary</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+ 
+  <hr class="divider">
+ 
+  <!-- SECTION 5: ML PIPELINE -->
+  <section class="section" id="pipeline">
+    <div class="section-label">Section 05</div>
+    <h2>🔄 The ML Pipeline in PySpark</h2>
+ 
+    <p>A Spark ML Pipeline chains together stages — transformers and estimators — into a single, reproducible workflow. Think of it as an assembly line for your ML model.</p>
+ 
+    <div class="img-placeholder">
+      <div class="img-icon">🔧</div>
+      <p>[Insert ML Pipeline Flowchart — Raw Data → VectorAssembler → Scaler → LinearRegression → Predictions]</p>
+    </div>
+ 
+    <div class="pipeline">
+      <div class="pipe-step">
+        <div class="pipe-icon">📂</div>
+        <div class="pipe-num">STEP 01</div>
+        <div class="pipe-name">Load Data</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="pipe-icon">🧹</div>
+        <div class="pipe-num">STEP 02</div>
+        <div class="pipe-name">Clean & Feature Eng.</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="pipe-icon">🧩</div>
+        <div class="pipe-num">STEP 03</div>
+        <div class="pipe-name">VectorAssembler</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="pipe-icon">⚖️</div>
+        <div class="pipe-num">STEP 04</div>
+        <div class="pipe-name">Scaler</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="pipe-icon">🤖</div>
+        <div class="pipe-num">STEP 05</div>
+        <div class="pipe-name">Train Model</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="pipe-icon">📊</div>
+        <div class="pipe-num">STEP 06</div>
+        <div class="pipe-name">Evaluate</div>
+      </div>
+    </div>
+ 
+    <div class="callout success">
+      <div class="callout-title">✅ Why Use a Pipeline?</div>
+      Pipelines prevent <strong>data leakage</strong> (scaler fit on training data only), make your workflow reproducible, enable easy cross-validation, and allow you to save and load the entire workflow as one object.
+    </div>
+  </section>
+ 
+  <hr class="divider">
+ 
+  <!-- SECTION 6: VECTORASSEMBLER -->
+  <section class="section" id="vectorassembler">
+    <div class="section-label">Section 06</div>
+    <h2>🧩 VectorAssembler & DataFrames</h2>
+ 
+    <p>Spark's ML algorithms don't accept raw columns. They require all features to be packed into a <strong>single vector column</strong>. This is the job of <code>VectorAssembler</code>.</p>
+ 
+    <p>Think of it as zipping multiple suitcases into one carry-on bag before boarding the ML flight ✈️.</p>
+ 
+    <div class="code-block">
+      <div class="code-header">
+        <div class="code-dots"><span></span><span></span><span></span></div>
+        <div class="code-lang">PySpark — VectorAssembler</div>
+      </div>
+      <pre><code><span class="kw">from</span> pyspark.ml.feature <span class="kw">import</span> <span class="cls">VectorAssembler</span>
+ 
+<span class="cm"># Define which columns are your features</span>
+<span class="var">feature_cols</span> = [<span class="str">"bedrooms"</span>, <span class="str">"bathrooms"</span>, <span class="str">"sqft_living"</span>, <span class="str">"location_score"</span>]
+ 
+<span class="cm"># VectorAssembler packs them into a single "features" column</span>
+<span class="var">assembler</span> = <span class="cls">VectorAssembler</span>(
+    <span class="param">inputCols</span>=<span class="var">feature_cols</span>,
+    <span class="param">outputCol</span>=<span class="str">"features"</span>
+)
+ 
+<span class="var">df_assembled</span> = <span class="var">assembler</span>.<span class="fn">transform</span>(<span class="var">df</span>)
+<span class="var">df_assembled</span>.<span class="fn">show</span>(<span class="num">5</span>)</code></pre>
+    </div>
+ 
+    <div class="callout info">
+      <div class="callout-title">📐 What Does a "Features Vector" Look Like?</div>
+      Instead of separate columns <code>bedrooms=3</code>, <code>bathrooms=2</code>, <code>sqft=1500</code>, you get a single column called <code>features</code> containing: <code>[3.0, 2.0, 1500.0, 8.2]</code> — a dense vector that Spark's algorithms can consume.
+    </div>
+ 
+    <h3>📊 Why DataFrames Matter</h3>
+    <p>Spark MLlib (since Spark 2.0) uses the <strong>DataFrame API</strong> (not the old RDD-based API). DataFrames give you SQL-like querying, schema enforcement, Catalyst query optimisation, and easy integration with data lakes.</p>
+ 
+    <div class="code-block">
+      <div class="code-header">
+        <div class="code-dots"><span></span><span></span><span></span></div>
+        <div class="code-lang">PySpark — Create SparkSession & Load Data</div>
+      </div>
+      <pre><code><span class="kw">from</span> pyspark.sql <span class="kw">import</span> <span class="cls">SparkSession</span>
+<span class="kw">from</span> pyspark.sql.functions <span class="kw">import</span> <span class="fn">col</span>
+ 
+<span class="cm"># Always start here — the entry point to Spark</span>
+<span class="var">spark</span> = <span class="cls">SparkSession</span>.<span class="fn">builder</span> \
+    .<span class="fn">appName</span>(<span class="str">"RegressionDemo"</span>) \
+    .<span class="fn">getOrCreate</span>()
+ 
+<span class="cm"># Load a CSV file into a Spark DataFrame</span>
+<span class="var">df</span> = <span class="var">spark</span>.<span class="fn">read</span>.<span class="fn">csv</span>(
+    <span class="str">"house_prices.csv"</span>,
+    <span class="param">header</span>=<span class="kw">True</span>,
+    <span class="param">inferSchema</span>=<span class="kw">True</span>
+)
+ 
+<span class="var">df</span>.<span class="fn">printSchema</span>()   <span class="cm"># check column types</span>
+<span class="var">df</span>.<span class="fn">show</span>(<span class="num">5</span>)          <span class="cm"># preview first 5 rows</span>
+<span class="var">df</span>.<span class="fn">describe</span>().<span class="fn">show</span>()  <span class="cm"># summary statistics</span></code></pre>
+    </div>
+  </section>
+ 
+  <hr class="divider">
+ 
+  <!-- SECTION 7: CODE EXAMPLES -->
+  <section class="section" id="code">
+    <div class="section-label">Section 07</div>
+    <h2>💻 Code Examples — Step by Step</h2>
+ 
+    <h3>📦 Step 1 — Imports & Setup</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <div class="code-dots"><span></span><span></span><span></span></div>
+        <div class="code-lang">PySpark — All Imports</div>
+      </div>
+      <pre><code><span class="kw">from</span> pyspark.sql <span class="kw">import</span> <span class="cls">SparkSession</span>
+<span class="kw">from</span> pyspark.ml <span class="kw">import</span> <span class="cls">Pipeline</span>
+<span class="kw">from</span> pyspark.ml.feature <span class="kw">import</span> <span class="cls">VectorAssembler</span>, <span class="cls">StandardScaler</span>
+<span class="kw">from</span> pyspark.ml.regression <span class="kw">import</span> (
+    <span class="cls">LinearRegression</span>,
+    <span class="cls">GeneralizedLinearRegression</span>
+)
+<span class="kw">from</span> pyspark.ml.evaluation <span class="kw">import</span> <span class="cls">RegressionEvaluator</span>
+<span class="kw">from</span> pyspark.ml.tuning <span class="kw">import</span> <span class="cls">CrossValidator</span>, <span class="cls">ParamGridBuilder</span>
+ 
+<span class="var">spark</span> = <span class="cls">SparkSession</span>.<span class="fn">builder</span>.<span class="fn">appName</span>(<span class="str">"SparkRegression"</span>).<span class="fn">getOrCreate</span>()</code></pre>
+    </div>
+ 
+    <h3>🧹 Step 2 — Feature Engineering</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <div class="code-dots"><span></span><span></span><span></span></div>
+        <div class="code-lang">PySpark — Prepare Features</div>
+      </div>
+      <pre><code><span class="kw">from</span> pyspark.sql.functions <span class="kw">import</span> <span class="fn">col</span>, <span class="fn">log1p</span>, <span class="fn">when</span>
+ 
+<span class="cm"># Drop rows with nulls in key columns</span>
+<span class="var">df_clean</span> = <span class="var">df</span>.<span class="fn">dropna</span>(<span class="param">subset</span>=[<span class="str">"bedrooms"</span>, <span class="str">"sqft_living"</span>, <span class="str">"price"</span>])
+ 
+<span class="cm"># Create a new derived feature: price per sqft</span>
+<span class="var">df_clean</span> = <span class="var">df_clean</span>.<span class="fn">withColumn</span>(
+    <span class="str">"log_price"</span>, <span class="fn">log1p</span>(<span class="fn">col</span>(<span class="str">"price"</span>))  <span class="cm"># log-transform skewed target</span>
+)
+ 
+<span class="cm"># Define feature columns</span>
+<span class="var">feature_cols</span> = [<span class="str">"bedrooms"</span>, <span class="str">"bathrooms"</span>, <span class="str">"sqft_living"</span>,
+                <span class="str">"sqft_lot"</span>, <span class="str">"floors"</span>, <span class="str">"condition"</span>]
+ 
+<span class="cm"># Train-test split (80/20)</span>
+<span class="var">train_df</span>, <span class="var">test_df</span> = <span class="var">df_clean</span>.<span class="fn">randomSplit</span>([<span class="num">0.8</span>, <span class="num">0.2</span>], <span class="param">seed</span>=<span class="num">42</span>)</code></pre>
+    </div>
+ 
+    <h3>🏗️ Step 3 — Build the Pipeline</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <div class="code-dots"><span></span><span></span><span></span></div>
+        <div class="code-lang">PySpark — Full ML Pipeline</div>
+      </div>
+      <pre><code><span class="cm"># Stage 1: Assemble features into one vector</span>
+<span class="var">assembler</span> = <span class="cls">VectorAssembler</span>(
+    <span class="param">inputCols</span>=<span class="var">feature_cols</span>,
+    <span class="param">outputCol</span>=<span class="str">"raw_features"</span>
+)
+ 
+<span class="cm"># Stage 2: Normalise the feature vector (zero mean, unit std)</span>
+<span class="var">scaler</span> = <span class="cls">StandardScaler</span>(
+    <span class="param">inputCol</span>=<span class="str">"raw_features"</span>,
+    <span class="param">outputCol</span>=<span class="str">"features"</span>,
+    <span class="param">withStd</span>=<span class="kw">True</span>,
+    <span class="param">withMean</span>=<span class="kw">True</span>
+)
+ 
+<span class="cm"># Stage 3: Define the regression model</span>
+<span class="var">lr</span> = <span class="cls">LinearRegression</span>(
+    <span class="param">featuresCol</span>=<span class="str">"features"</span>,
+    <span class="param">labelCol</span>=<span class="str">"log_price"</span>,
+    <span class="param">maxIter</span>=<span class="num">100</span>,
+    <span class="param">regParam</span>=<span class="num">0.01</span>,      <span class="cm"># regularisation strength</span>
+    <span class="param">elasticNetParam</span>=<span class="num">0.0</span>  <span class="cm"># 0.0 = Ridge, 1.0 = Lasso</span>
+)
+ 
+<span class="cm"># Build the pipeline — chain stages together</span>
+<span class="var">pipeline</span> = <span class="cls">Pipeline</span>(<span class="param">stages</span>=[<span class="var">assembler</span>, <span class="var">scaler</span>, <span class="var">lr</span>])
+ 
+<span class="cm"># Train (fit) the pipeline on training data</span>
+<span class="var">model</span> = <span class="var">pipeline</span>.<span class="fn">fit</span>(<span class="var">train_df</span>)
+ 
+<span class="cm"># Make predictions on test data</span>
+<span class="var">predictions</span> = <span class="var">model</span>.<span class="fn">transform</span>(<span class="var">test_df</span>)
+<span class="var">predictions</span>.<span class="fn">select</span>(<span class="str">"log_price"</span>, <span class="str">"prediction"</span>).<span class="fn">show</span>(<span class="num">10</span>)</code></pre>
+    </div>
+ 
+    <h3>🔬 Generalized Linear Regression Example</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <div class="code-dots"><span></span><span></span><span></span></div>
+        <div class="code-lang">PySpark — GLR (Poisson for Count Data)</div>
+      </div>
+      <pre><code><span class="var">glr</span> = <span class="cls">GeneralizedLinearRegression</span>(
+    <span class="param">featuresCol</span>=<span class="str">"features"</span>,
+    <span class="param">labelCol</span>=<span class="str">"accident_count"</span>,
+    <span class="param">family</span>=<span class="str">"poisson"</span>,     <span class="cm"># for count data</span>
+    <span class="param">link</span>=<span class="str">"log"</span>,
+    <span class="param">maxIter</span>=<span class="num">10</span>,
+    <span class="param">regParam</span>=<span class="num">0.3</span>
+)
+ 
+<span class="var">glr_model</span> = <span class="var">glr</span>.<span class="fn">fit</span>(<span class="var">train_df</span>)
+ 
+<span class="cm"># Inspect model summary</span>
+<span class="var">summary</span> = <span class="var">glr_model</span>.<span class="fn">summary</span>
+<span class="fn">print</span>(<span class="str">f"Coefficient Standard Errors: {summary.coefficientStandardErrors}"</span>)
+<span class="fn">print</span>(<span class="str">f"T Values: {summary.tValues}"</span>)
+<span class="fn">print</span>(<span class="str">f"P Values: {summary.pValues}"</span>)
+<span class="fn">print</span>(<span class="str">f"AIC: {summary.aic}"</span>)</code></pre>
+    </div>
+ 
+    <h3>🚦 Logistic Regression (for Classification)</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <div class="code-dots"><span></span><span></span><span></span></div>
+        <div class="code-lang">PySpark — Logistic Regression</div>
+      </div>
+      <pre><code><span class="kw">from</span> pyspark.ml.classification <span class="kw">import</span> <span class="cls">LogisticRegression</span>
+ 
+<span class="var">log_reg</span> = <span class="cls">LogisticRegression</span>(
+    <span class="param">featuresCol</span>=<span class="str">"features"</span>,
+    <span class="param">labelCol</span>=<span class="str">"churn"</span>,        <span class="cm"># binary: 0 = stayed, 1 = churned</span>
+    <span class="param">maxIter</span>=<span class="num">10</span>,
+    <span class="param">regParam</span>=<span class="num">0.01</span>,
+    <span class="param">elasticNetParam</span>=<span class="num">0.8</span>   <span class="cm"># ElasticNet regularisation</span>
+)
+ 
+<span class="var">lr_model</span> = <span class="var">log_reg</span>.<span class="fn">fit</span>(<span class="var">train_df</span>)
+ 
+<span class="cm"># Model coefficients</span>
+<span class="fn">print</span>(<span class="str">"Intercept:"</span>, <span class="var">lr_model</span>.<span class="var">intercept</span>)
+<span class="fn">print</span>(<span class="str">"Coefficients:"</span>, <span class="var">lr_model</span>.<span class="var">coefficients</span>)</code></pre>
+    </div>
+  </section>
+ 
+  <hr class="divider">
+ 
+  <!-- SECTION 8: EVALUATION -->
+  <section class="section" id="evaluation">
+    <div class="section-label">Section 08</div>
+    <h2>📊 Model Evaluation Metrics</h2>
+ 
+    <p>Building a model is only half the job. You must measure <em>how good</em> it is. Here are the three core metrics for regression models:</p>
+ 
+    <div class="metric-grid">
+      <div class="metric-card rmse">
+        <h4>Primary Metric</h4>
+        <div class="metric-name">RMSE — Root Mean Squared Error</div>
+        <p>Measures average prediction error in the same units as the target. Penalises large errors more heavily. Lower is better.</p>
+      </div>
+      <div class="metric-card mae">
+        <h4>Robustness Metric</h4>
+        <div class="metric-name">MAE — Mean Absolute Error</div>
+        <p>Average absolute difference between predicted and actual values. More robust to outliers than RMSE. Lower is better.</p>
+      </div>
+      <div class="metric-card r2">
+        <h4>Goodness-of-Fit</h4>
+        <div class="metric-name">R² — Coefficient of Determination</div>
+        <p>How much variance in the target is explained by the model. Ranges 0–1 (or below 0 if terrible). Higher is better.</p>
+      </div>
+    </div>
+ 
+    <div class="formula">RMSE = √( Σ(yᵢ − ŷᵢ)² / n )</div>
+    <div class="formula">MAE = Σ|yᵢ − ŷᵢ| / n</div>
+    <div class="formula">R² = 1 − [ Σ(yᵢ − ŷᵢ)² / Σ(yᵢ − ȳ)² ]</div>
+ 
+    <div class="code-block">
+      <div class="code-header">
+        <div class="code-dots"><span></span><span></span><span></span></div>
+        <div class="code-lang">PySpark — Evaluate the Model</div>
+      </div>
+      <pre><code><span class="var">evaluator</span> = <span class="cls">RegressionEvaluator</span>(
+    <span class="param">labelCol</span>=<span class="str">"log_price"</span>,
+    <span class="param">predictionCol</span>=<span class="str">"prediction"</span>
+)
+ 
+<span class="cm"># Root Mean Squared Error</span>
+<span class="var">rmse</span> = <span class="var">evaluator</span>.<span class="fn">evaluate</span>(<span class="var">predictions</span>, {<span class="var">evaluator</span>.<span class="var">metricName</span>: <span class="str">"rmse"</span>})
+ 
+<span class="cm"># Mean Absolute Error</span>
+<span class="var">mae</span> = <span class="var">evaluator</span>.<span class="fn">evaluate</span>(<span class="var">predictions</span>, {<span class="var">evaluator</span>.<span class="var">metricName</span>: <span class="str">"mae"</span>})
+ 
+<span class="cm"># R² Score</span>
+<span class="var">r2</span> = <span class="var">evaluator</span>.<span class="fn">evaluate</span>(<span class="var">predictions</span>, {<span class="var">evaluator</span>.<span class="var">metricName</span>: <span class="str">"r2"</span>})
+ 
+<span class="fn">print</span>(<span class="str">f"RMSE : {rmse:.4f}"</span>)
+<span class="fn">print</span>(<span class="str">f"MAE  : {mae:.4f}"</span>)
+<span class="fn">print</span>(<span class="str">f"R²   : {r2:.4f}"</span>)
+ 
+<span class="cm"># Also check model coefficients directly</span>
+<span class="var">lr_model_stage</span> = <span class="var">model</span>.<span class="fn">stages</span>[<span class="num">-1</span>]  <span class="cm"># last stage is the regression model</span>
+<span class="fn">print</span>(<span class="str">"Coefficients:"</span>, <span class="var">lr_model_stage</span>.<span class="var">coefficients</span>)
+<span class="fn">print</span>(<span class="str">"Intercept:"</span>, <span class="var">lr_model_stage</span>.<span class="var">intercept</span>)</code></pre>
+    </div>
+ 
+    <div class="quick-summary">
+      <h4>⚡ Quick Summary — Reading Your Metrics</h4>
+      <ul>
+        <li>RMSE of <strong>0.18</strong> on log-price means ~18% typical error — usually acceptable</li>
+        <li>R² of <strong>0.85</strong> means the model explains 85% of price variance — very good</li>
+        <li>If R² is <strong>negative</strong>, your model is worse than predicting the mean — retrain!</li>
+        <li>Always compare RMSE against the <strong>range</strong> of your target variable for context</li>
+      </ul>
+    </div>
+  </section>
+ 
+  <hr class="divider">
+ 
+  <!-- SECTION 9: TUNING -->
+  <section class="section" id="tuning">
+    <div class="section-label">Section 09</div>
+    <h2>🎛️ Hyperparameter Tuning</h2>
+ 
+    <p>Your first model is rarely your best model. Spark provides <strong>CrossValidator</strong> and <strong>TrainValidationSplit</strong> to systematically find the best hyperparameters.</p>
+ 
+    <div class="code-block">
+      <div class="code-header">
+        <div class="code-dots"><span></span><span></span><span></span></div>
+        <div class="code-lang">PySpark — CrossValidator with ParamGrid</div>
+      </div>
+      <pre><code><span class="kw">from</span> pyspark.ml.tuning <span class="kw">import</span> <span class="cls">CrossValidator</span>, <span class="cls">ParamGridBuilder</span>
+ 
+<span class="cm"># Re-create model (without fitting)</span>
+<span class="var">lr</span> = <span class="cls">LinearRegression</span>(
+    <span class="param">featuresCol</span>=<span class="str">"features"</span>,
+    <span class="param">labelCol</span>=<span class="str">"log_price"</span>
+)
+ 
+<span class="cm"># Define the hyperparameter grid</span>
+<span class="var">paramGrid</span> = <span class="cls">ParamGridBuilder</span>() \
+    .<span class="fn">addGrid</span>(<span class="var">lr</span>.<span class="var">regParam</span>, [<span class="num">0.001</span>, <span class="num">0.01</span>, <span class="num">0.1</span>]) \
+    .<span class="fn">addGrid</span>(<span class="var">lr</span>.<span class="var">elasticNetParam</span>, [<span class="num">0.0</span>, <span class="num">0.5</span>, <span class="num">1.0</span>]) \
+    .<span class="fn">addGrid</span>(<span class="var">lr</span>.<span class="var">maxIter</span>, [<span class="num">50</span>, <span class="num">100</span>]) \
+    .<span class="fn">build</span>()
+ 
+<span class="cm"># Cross-validator: 5-fold CV</span>
+<span class="var">cv</span> = <span class="cls">CrossValidator</span>(
+    <span class="param">estimator</span>=<span class="var">pipeline</span>,
+    <span class="param">estimatorParamMaps</span>=<span class="var">paramGrid</span>,
+    <span class="param">evaluator</span>=<span class="cls">RegressionEvaluator</span>(<span class="param">labelCol</span>=<span class="str">"log_price"</span>, <span class="param">metricName</span>=<span class="str">"rmse"</span>),
+    <span class="param">numFolds</span>=<span class="num">5</span>
+)
+ 
+<span class="cm"># Fit and find the best model</span>
+<span class="var">cv_model</span> = <span class="var">cv</span>.<span class="fn">fit</span>(<span class="var">train_df</span>)
+<span class="var">best_model</span> = <span class="var">cv_model</span>.<span class="var">bestModel</span>
+ 
+<span class="cm"># Save the best pipeline to disk</span>
+<span class="var">best_model</span>.<span class="fn">save</span>(<span class="str">"/models/house_price_pipeline"</span>)</code></pre>
+    </div>
+ 
+    <div class="callout warning">
+      <div class="callout-title">⚠️ Tuning Tips</div>
+      Cross-validation in Spark can be expensive — it trains (numFolds × grid_size) models. Start with a small grid, then narrow down. Use <code>TrainValidationSplit</code> for faster (but less robust) tuning on very large datasets.
+    </div>
+  </section>
+ 
+  <hr class="divider">
+ 
+  <!-- SECTION 10: USE CASES -->
+  <section class="section" id="usecases">
+    <div class="section-label">Section 10</div>
+    <h2>🌍 Real-World Use Cases</h2>
+ 
+    <p>Regression powers some of the most impactful systems in the world today. Here are five scenarios where Spark regression shines:</p>
+ 
+    <div class="usecase-grid">
+      <div class="usecase-card">
+        <div class="uc-icon">🏠</div>
+        <h4>Real Estate Pricing</h4>
+        <p>Zillow and Magicbricks use regression models trained on millions of property records to estimate house prices in real time.</p>
+      </div>
+      <div class="usecase-card">
+        <div class="uc-icon">⚡</div>
+        <h4>Energy Demand Forecasting</h4>
+        <p>Power grids predict electricity demand based on temperature, time of day, and industrial activity to balance supply efficiently.</p>
+      </div>
+      <div class="usecase-card">
+        <div class="uc-icon">🛒</div>
+        <h4>E-Commerce Sales Prediction</h4>
+        <p>Amazon and Flipkart forecast product sales across thousands of SKUs to optimise inventory and reduce waste.</p>
+      </div>
+      <div class="usecase-card">
+        <div class="uc-icon">🏦</div>
+        <h4>Credit Risk & Loan Pricing</h4>
+        <p>Banks use GLR to predict default probability and price loans — Poisson and logistic families are especially useful here.</p>
+      </div>
+      <div class="usecase-card">
+        <div class="uc-icon">🚗</div>
+        <h4>Ride-Hailing Surge Pricing</h4>
+        <p>Ola and Uber train real-time regression models on live demand signals to predict surge multipliers per zone per minute.</p>
+      </div>
+      <div class="usecase-card">
+        <div class="uc-icon">🌡️</div>
+        <h4>Climate & Weather Modelling</h4>
+        <p>Meteorological agencies train on petabytes of sensor data to predict temperature, rainfall, and air quality indices using GLR.</p>
+      </div>
+    </div>
+  </section>
+ 
+  <hr class="divider">
+ 
+  <!-- SECTION 11: COMMON MISTAKES -->
+  <section class="section" id="mistakes">
+    <div class="section-label">Section 11</div>
+    <h2>🚨 Common Mistakes to Avoid</h2>
+ 
+    <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px 28px; margin-top: 24px;">
+      <div class="mistake-item">
+        <div class="mistake-num">1</div>
+        <div>
+          <strong>Not using VectorAssembler</strong> — Spark's ML algorithms strictly require a single vector column called <code>features</code>. Passing raw columns will throw cryptic errors.
+        </div>
+      </div>
+      <div class="mistake-item">
+        <div class="mistake-num">2</div>
+        <div>
+          <strong>Fitting the scaler on all data</strong> — Always fit your <code>StandardScaler</code> only on training data, then apply it to both train and test. Fitting on test data = data leakage = inflated metrics.
+        </div>
+      </div>
+      <div class="mistake-item">
+        <div class="mistake-num">3</div>
+        <div>
+          <strong>Ignoring null values</strong> — VectorAssembler will fail silently or throw errors on null inputs. Use <code>df.dropna()</code> or <code>Imputer</code> to handle missing data.
+        </div>
+      </div>
+      <div class="mistake-item">
+        <div class="mistake-num">4</div>
+        <div>
+          <strong>Using Logistic Regression for continuous targets</strong> — LogisticRegression is a <em>classifier</em>. Using it to predict house prices will give nonsensical results (output is 0 or 1).
+        </div>
+      </div>
+      <div class="mistake-item">
+        <div class="mistake-num">5</div>
+        <div>
+          <strong>Ignoring feature scaling</strong> — Linear models are sensitive to feature magnitudes. Without <code>StandardScaler</code>, a feature ranging 0–1,000,000 will dominate features ranging 0–1.
+        </div>
+      </div>
+      <div class="mistake-item">
+        <div class="mistake-num">6</div>
+        <div>
+          <strong>Using <code>.collect()</code> on large DataFrames</strong> — This pulls all data to the driver node and kills your cluster. Use <code>.show()</code>, <code>.take(n)</code>, or <code>.sample()</code> for inspection.
+        </div>
+      </div>
+      <div class="mistake-item">
+        <div class="mistake-num">7</div>
+        <div>
+          <strong>Not caching the training DataFrame</strong> — ML algorithms iterate over training data many times. Add <code>train_df.cache()</code> before <code>pipeline.fit()</code> to avoid reloading from disk on each iteration.
+        </div>
+      </div>
+    </div>
+  </section>
+ 
+  <hr class="divider">
+ 
+  <!-- SECTION 12: INTERVIEW -->
+  <section class="section" id="interview">
+    <div class="section-label">Section 12</div>
+    <h2>🎤 Interview Questions & Answers</h2>
+ 
+    <p>Preparing for a data engineering or ML engineer interview? These questions come up frequently when Spark and regression are on the agenda.</p>
+ 
+    <div class="interview-item">
+      <div class="interview-q">Q1. What is the difference between LinearRegression and LogisticRegression in PySpark?</div>
+      <div class="interview-a">LinearRegression predicts a continuous numeric value (regression task) using MSE loss. LogisticRegression is a classification algorithm that predicts class probabilities using log-loss and a sigmoid function. Both are in different MLlib packages: <code>pyspark.ml.regression</code> vs <code>pyspark.ml.classification</code>.</div>
+    </div>
+ 
+    <div class="interview-item">
+      <div class="interview-q">Q2. Why do we need VectorAssembler? Can't we pass columns directly?</div>
+      <div class="interview-a">Spark's ML algorithms require all features in a single DenseVector or SparseVector column. VectorAssembler is the transformer that combines multiple feature columns into this required format. Internally, Spark treats this vector as a single unit for optimised distributed computation.</div>
+    </div>
+ 
+    <div class="interview-item">
+      <div class="interview-q">Q3. What is the purpose of elasticNetParam in LinearRegression?</div>
+      <div class="interview-a">It controls the mix of L1 (Lasso) and L2 (Ridge) regularisation. A value of 0 means pure Ridge, 1 means pure Lasso, and anything in between gives ElasticNet. Lasso performs feature selection by driving some coefficients to zero; Ridge shrinks all coefficients but keeps them non-zero.</div>
+    </div>
+ 
+    <div class="interview-item">
+      <div class="interview-q">Q4. Why should you cache a DataFrame before training an ML model in Spark?</div>
+      <div class="interview-a">Iterative ML algorithms like gradient descent need to scan the training data many times (once per iteration). Without caching, Spark recomputes the full data lineage from scratch on each scan. Calling <code>df.cache()</code> materialises the DataFrame in memory, making each iteration much faster.</div>
+    </div>
+ 
+    <div class="interview-item">
+      <div class="interview-q">Q5. What is the difference between an Estimator and a Transformer in Spark ML?</div>
+      <div class="interview-a">A <strong>Transformer</strong> applies a transformation to a DataFrame (e.g., VectorAssembler, StandardScalerModel). A <strong>Estimator</strong> is fitted on data and produces a Transformer (e.g., StandardScaler → StandardScalerModel, LinearRegression → LinearRegressionModel). A Pipeline chains both together.</div>
+    </div>
+ 
+    <div class="interview-item">
+      <div class="interview-q">Q6. What happens if R² is negative?</div>
+      <div class="interview-a">A negative R² means the model performs worse than simply predicting the mean of the target for every instance. This is a strong signal that: features are irrelevant, data was not preprocessed correctly, the model is underfitting, or there's a data leakage/pipeline bug.</div>
+    </div>
+ 
+    <div class="interview-item">
+      <div class="interview-q">Q7. When would you use GeneralizedLinearRegression over LinearRegression?</div>
+      <div class="interview-a">When the target variable doesn't follow a normal (Gaussian) distribution. For example: count data (accidents, page views) → Poisson family; binary outcomes → Binomial family; positive-only skewed data (insurance claims) → Gamma family. GLR lets you specify the correct distribution and link function for these scenarios.</div>
+    </div>
+  </section>
+ 
+  <hr class="divider">
+ 
+  <!-- FINAL SUMMARY -->
+  <section class="section">
+    <div class="quick-summary">
+      <h4>🏁 Final Summary — What You've Learned</h4>
+      <ul>
+        <li>Regression predicts <strong>continuous values</strong> by fitting a line/hyperplane through data</li>
+        <li>Apache Spark scales regression to <strong>billions of rows</strong> via distributed computing</li>
+        <li>Always use <strong>VectorAssembler</strong> to combine features into a single vector column</li>
+        <li>Build <strong>Pipelines</strong> (Assembler → Scaler → Model) to prevent data leakage and stay reproducible</li>
+        <li>Ridge = shrinks all coefficients · Lasso = feature selection · ElasticNet = both</li>
+        <li>Evaluate with <strong>RMSE, MAE, and R²</strong> — always interpret relative to your problem domain</li>
+        <li>Tune with <strong>CrossValidator + ParamGridBuilder</strong> for systematic optimisation</li>
+        <li>Logistic Regression is a <strong>classifier</strong>, not a regressor — don't confuse them!</li>
+        <li>Cache your training DataFrame before fitting iterative models</li>
+      </ul>
+    </div>
+  </section>
+ 
+</main>
+ 
+<footer class="post-footer">
+  <p>Written for engineering students & data practitioners · Built with <strong>Apache Spark 3.x · PySpark MLlib</strong></p>
+  <p style="margin-top:8px; color: #4a5568;">© 2025 · Share freely for educational purposes</p>
+</footer>
+ 
+</body>
+</html>
+ 
